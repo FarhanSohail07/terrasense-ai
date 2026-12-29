@@ -1,0 +1,58 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@layer base {
+  body {
+    font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+    background-color: #F4FBF4;
+    color: #161D19;
+  }
+
+  h1, h2, h3, .font-display, .font-headline {
+    font-family: 'Wix Madefor Display', 'Instrument Sans', sans-serif;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'Source Code Pro', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+/* Light botanical scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #EEF6EE;
+}
+::-webkit-scrollbar-thumb {
+  background: #BBCABF;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8FA395;
+}
+
+/* Leaflet light container & crisp popups */
+.leaflet-container {
+  background: #E8F0E9;
+  font-family: 'Instrument Sans', system-ui, sans-serif;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #FFFFFF;
+  color: #161D19;
+  border: 1px solid #BBCABF;
+  box-shadow: 0 12px 28px -6px rgba(22, 29, 25, 0.14);
+}
+.leaflet-popup-close-button {
+  color: #3C4A42 !important;
+}
+.leaflet-control-zoom a {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  color: #161D19 !important;
+  border-color: #BBCABF !important;
+}
+.leaflet-control-zoom a:hover {
+  background-color: #EEF6EE !important;
+}

@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/terrasense.db*
+data/logs/
+data/uploads/*
+!data/uploads/.gitkeep
+frontend/node_modules/
+frontend/dist/
