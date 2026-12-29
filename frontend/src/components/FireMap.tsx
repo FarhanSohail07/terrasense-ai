@@ -9,6 +9,7 @@ import {
   useMapEvents,
 } from 'react-leaflet';
 import L from 'leaflet';
+import { LocateFixed, Minus, Plus } from 'lucide-react';
 import type { MapPoint } from '../types/fire';
 
 interface FireMapProps {
@@ -18,6 +19,7 @@ interface FireMapProps {
   enableClustering?: boolean;
   heightClass?: string;
   showLegend?: boolean;
+  showZoomButtons?: boolean;
 }
 
 function getMarkerColor(confidence: number | null): string {
@@ -71,12 +73,37 @@ function buildGridClusters(points: MapPoint[], zoom: number): ClusterBucket[] {
 function createClusterIcon(count: number): L.DivIcon {
   const size = count >= 20 ? 42 : count >= 5 ? 36 : 30;
   return L.divIcon({
-    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:rgba(255,255,255,0.92);border:2px solid #006C49;color:#006C49;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;box-shadow:0 4px 12px rgba(22,29,25,0.18);">${count}</div>`,
+    html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:rgba(255,255,255,0.94);border:2px solid #006C49;color:#006C49;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;box-shadow:0 4px 12px rgba(22,29,25,0.18);">${count}</div>`,
     className: '',
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   });
 }
+
+/** Keeps Leaflet tiles properly sized on mobile rotation, resize, and initial mount */
+const MapResizer: React.FC = () => {
+  const map = useMap();
+  useEffect(() => {
+    const container = map.getContainer();
+    const timer = window.setTimeout(() => {
+      map.invalidateSize({ animate: false });
+    }, 150);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        map.invalidateSize({ animate: false });
+      });
+      observer.observe(container);
+    }
+
+    return () => {
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
+  }, [map]);
+  return null;
+};
 
 const FlyToSelected: React.FC<{ points: MapPoint[]; selectedId?: number | null }> = ({
   points,
@@ -88,11 +115,43 @@ const FlyToSelected: React.FC<{ points: MapPoint[]; selectedId?: number | null }
     const target = points.find((p) => p.id === selectedId);
     if (target) {
       map.flyTo([target.latitude, target.longitude], Math.max(map.getZoom(), 5), {
-        duration: 0.7,
+        duration: 0.65,
       });
     }
   }, [selectedId, points, map]);
   return null;
+};
+
+const FloatingZoomControls: React.FC = () => {
+  const map = useMap();
+  return (
+    <div className="absolute top-3 right-3 z-[500] flex flex-col gap-1.5">
+      <button
+        type="button"
+        onClick={() => map.zoomIn()}
+        aria-label="Zoom in"
+        className="w-8 h-8 rounded-full bg-white/95 border border-[#BBCABF] text-[#161D19] hover:bg-[#EEF6EE] shadow-sm flex items-center justify-center cursor-pointer"
+      >
+        <Plus className="w-4 h-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => map.zoomOut()}
+        aria-label="Zoom out"
+        className="w-8 h-8 rounded-full bg-white/95 border border-[#BBCABF] text-[#161D19] hover:bg-[#EEF6EE] shadow-sm flex items-center justify-center cursor-pointer"
+      >
+        <Minus className="w-4 h-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => map.setView([20, 35], 2)}
+        aria-label="Reset map view"
+        className="w-8 h-8 rounded-full bg-white/95 border border-[#BBCABF] text-[#006C49] hover:bg-[#EEF6EE] shadow-sm flex items-center justify-center cursor-pointer"
+      >
+        <LocateFixed className="w-4 h-4" />
+      </button>
+    </div>
+  );
 };
 
 const MapContent: React.FC<{
@@ -127,7 +186,10 @@ const MapContent: React.FC<{
               center={[cluster.points[0].latitude, cluster.points[0].longitude]}
               radius={getMarkerRadius(cluster.points[0].frp, cluster.points[0].id === selectedId)}
               pathOptions={{
-                color: cluster.points[0].id === selectedId ? '#161D19' : getMarkerColor(cluster.points[0].confidence),
+                color:
+                  cluster.points[0].id === selectedId
+                    ? '#161D19'
+                    : getMarkerColor(cluster.points[0].confidence),
                 fillColor: getMarkerColor(cluster.points[0].confidence),
                 fillOpacity: 0.85,
                 weight: cluster.points[0].id === selectedId ? 2.5 : 1.5,
@@ -190,14 +252,14 @@ const ObservationPopup: React.FC<{
   pt: MapPoint;
   onSelectObservation?: (id: number) => void;
 }> = ({ pt, onSelectObservation }) => (
-  <div className="min-w-[215px] space-y-1.5 text-xs text-[#161D19]">
-    <div className="flex items-center justify-between border-b border-[#E3EAE3] pb-1">
+  <div className="min-w-[200px] max-w-[240px] space-y-1.5 text-xs text-[#161D19]">
+    <div className="flex items-center justify-between gap-2 border-b border-[#E3EAE3] pb-1">
       <span className="font-semibold">Hotspot #{pt.id}</span>
-      <span className="rounded-full bg-[#EEF6EE] border border-[#BBCABF] px-2 py-0.5 font-mono text-[10px] text-[#006C49]">
+      <span className="rounded-full bg-[#EEF6EE] border border-[#BBCABF] px-2 py-0.5 font-mono text-[10px] text-[#006C49] truncate">
         {pt.satellite ?? 'Unknown'}
       </span>
     </div>
-    <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+    <div className="grid grid-cols-2 gap-x-2 gap-y-1">
       <span className="text-[#6C7A71]">Coords:</span>
       <span className="font-mono">
         {pt.latitude.toFixed(3)}, {pt.longitude.toFixed(3)}
@@ -219,7 +281,7 @@ const ObservationPopup: React.FC<{
       <button
         type="button"
         onClick={() => onSelectObservation(pt.id)}
-        className="mt-1.5 w-full rounded-full bg-[#006C49] hover:bg-[#005538] py-1.5 text-center font-medium text-white transition-colors"
+        className="mt-1.5 w-full rounded-full bg-[#006C49] hover:bg-[#005538] py-1.5 text-center font-medium text-white transition-colors cursor-pointer"
       >
         Inspect Full Details
       </button>
@@ -234,6 +296,7 @@ export const FireMap: React.FC<FireMapProps> = ({
   enableClustering = true,
   heightClass = 'h-full',
   showLegend = true,
+  showZoomButtons = true,
 }) => {
   return (
     <div className={`relative w-full ${heightClass} overflow-hidden`}>
@@ -249,6 +312,7 @@ export const FireMap: React.FC<FireMapProps> = ({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
+        <MapResizer />
         <FlyToSelected points={points} selectedId={selectedId} />
         <MapContent
           points={points}
@@ -256,20 +320,20 @@ export const FireMap: React.FC<FireMapProps> = ({
           enableClustering={enableClustering}
           onSelectObservation={onSelectObservation}
         />
+        {showZoomButtons && <FloatingZoomControls />}
       </MapContainer>
 
       {showLegend && (
-        <div className="absolute bottom-4 left-4 z-[500] rounded-xl border border-[#BBCABF] bg-white/90 backdrop-blur-md px-3.5 py-2 text-[11px] text-[#161D19] shadow-sm space-y-1">
-          <div className="font-semibold text-[#3C4A42]">Confidence Level</div>
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" /> High (&ge;80%)
+        <div className="absolute bottom-3 left-3 z-[500] rounded-xl border border-[#BBCABF] bg-white/92 backdrop-blur-md px-3 py-1.5 text-[10px] sm:text-[11px] text-[#161D19] shadow-sm">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#DC2626]" /> High
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#EC6A06]" /> Nominal (50-79%)
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#EC6A06]" /> Nominal
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" /> Low (&lt;50%)
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-[#10B981]" /> Low
             </span>
           </div>
         </div>

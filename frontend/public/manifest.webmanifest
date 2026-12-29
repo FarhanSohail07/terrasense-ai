@@ -1,16 +1,24 @@
 {
-  "name": "TerraSense AI",
-  "short_name": "TerraSense",
-  "description": "Satellite-Based Environmental Monitoring and Fire Intelligence",
+  "id": "./",
+  "name": "TerraSense AI — Fire & Environmental Intelligence",
+  "short_name": "TerraSense AI",
+  "description": "Satellite-Based Environmental Monitoring and Fire Intelligence Platform",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F4FBF4",
+  "orientation": "any",
+  "background_color": "#041E15",
   "theme_color": "#006C49",
   "icons": [
     {
-      "src": "./logo.png",
-      "sizes": "256x256",
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }

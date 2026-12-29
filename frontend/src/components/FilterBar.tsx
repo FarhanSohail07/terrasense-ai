@@ -31,10 +31,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     filters.search !== '';
 
   return (
-    <div className="rounded-2xl border border-[#BBCABF]/80 bg-white/90 backdrop-blur-md p-4 shadow-xs">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 items-end">
+    <div className="rounded-2xl border border-[#BBCABF]/80 bg-white/95 backdrop-blur-md p-3.5 sm:p-4 shadow-xs">
+      <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5 sm:gap-3 items-end">
         {showSearch && (
-          <div className="xl:col-span-2">
+          <div className="col-span-2">
             <label className="block text-xs font-medium text-[#3C4A42] mb-1">
               Search ID / Satellite / Region
             </label>
@@ -129,7 +129,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           </select>
         </div>
 
-        <div className="flex items-end">
+        <div className="flex items-end col-span-2 sm:col-span-1">
           <button
             type="button"
             disabled={!hasActiveFilters}

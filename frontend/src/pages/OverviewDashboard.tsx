@@ -144,13 +144,13 @@ export const OverviewDashboard: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Detection Trends Over Time */}
-          <div className="rounded-2xl border border-[#BBCABF]/80 bg-white p-5 shadow-xs">
+          <div className="rounded-2xl border border-[#BBCABF]/80 bg-white p-4 sm:p-5 shadow-xs min-w-0">
             <h3 className="text-sm font-semibold text-[#161D19] mb-1">Detection Trends Over Time</h3>
             <p className="text-xs text-[#6C7A71] mb-4">
               Daily hotspot count vs. high-confidence detections
             </p>
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="h-64 sm:h-72 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <AreaChart data={stats?.trends_over_time ?? []}>
                   <defs>
                     <linearGradient id="totalGradLight" x1="0" y1="0" x2="0" y2="1">
@@ -192,13 +192,13 @@ export const OverviewDashboard: React.FC = () => {
           </div>
 
           {/* Confidence Distribution */}
-          <div className="rounded-2xl border border-[#BBCABF]/80 bg-white p-5 shadow-xs">
+          <div className="rounded-2xl border border-[#BBCABF]/80 bg-white p-4 sm:p-5 shadow-xs min-w-0">
             <h3 className="text-sm font-semibold text-[#161D19] mb-1">Confidence Distribution</h3>
             <p className="text-xs text-[#6C7A71] mb-4">
               Normalized observation confidence tiers
             </p>
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="h-64 sm:h-72 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <BarChart data={stats?.confidence_distribution ?? []}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E3EAE3" />
                   <XAxis dataKey="label" stroke="#6C7A71" tick={{ fontSize: 11 }} />
@@ -230,15 +230,15 @@ export const OverviewDashboard: React.FC = () => {
           </div>
 
           {/* Geographical Distribution */}
-          <div className="rounded-2xl border border-[#BBCABF]/80 bg-white p-5 shadow-xs">
+          <div className="rounded-2xl border border-[#BBCABF]/80 bg-white p-4 sm:p-5 shadow-xs min-w-0">
             <h3 className="text-sm font-semibold text-[#161D19] mb-1">Geographical Distribution</h3>
             <p className="text-xs text-[#6C7A71] mb-4">Hotspot counts by macro-region</p>
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="h-64 sm:h-72 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <BarChart
                   data={stats?.region_breakdown ?? []}
                   layout="vertical"
-                  margin={{ left: 20 }}
+                  margin={{ left: 4, right: 12 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#E3EAE3" />
                   <XAxis type="number" stroke="#6C7A71" tick={{ fontSize: 11 }} allowDecimals={false} />
@@ -246,8 +246,8 @@ export const OverviewDashboard: React.FC = () => {
                     type="category"
                     dataKey="region"
                     stroke="#3C4A42"
-                    width={130}
-                    tick={{ fontSize: 11 }}
+                    width={108}
+                    tick={{ fontSize: 10 }}
                   />
                   <Tooltip
                     contentStyle={{
@@ -265,11 +265,11 @@ export const OverviewDashboard: React.FC = () => {
           </div>
 
           {/* Satellite Source Breakdown */}
-          <div className="rounded-2xl border border-[#BBCABF]/80 bg-white p-5 shadow-xs">
+          <div className="rounded-2xl border border-[#BBCABF]/80 bg-white p-4 sm:p-5 shadow-xs min-w-0">
             <h3 className="text-sm font-semibold text-[#161D19] mb-1">Satellite Source Breakdown</h3>
-            <p className="text-xs text-[#6C7A71] mb-4">Observations per satellite platform</p>
-            <div className="h-72 flex items-center">
-              <ResponsiveContainer width="100%" height="100%">
+            <p className="text-xs text-[#6C7A71] mb-3">Observations per satellite platform</p>
+            <div className="h-52 sm:h-60 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <PieChart>
                   <Pie
                     data={stats?.satellite_breakdown ?? []}
@@ -277,10 +277,9 @@ export const OverviewDashboard: React.FC = () => {
                     nameKey="satellite"
                     cx="50%"
                     cy="50%"
-                    innerRadius={55}
-                    outerRadius={95}
+                    innerRadius={48}
+                    outerRadius={80}
                     paddingAngle={3}
-                    label={({ satellite, count }) => `${satellite} (${count})`}
                   >
                     {(stats?.satellite_breakdown ?? []).map((_, idx) => (
                       <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
@@ -297,6 +296,18 @@ export const OverviewDashboard: React.FC = () => {
                   />
                 </PieChart>
               </ResponsiveContainer>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-[#3C4A42]">
+              {(stats?.satellite_breakdown ?? []).map((entry, idx) => (
+                <span key={entry.satellite} className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }}
+                  />
+                  <span className="font-medium text-[#161D19]">{entry.satellite}</span>
+                  <span className="font-mono text-[#6C7A71]">({entry.count})</span>
+                </span>
+              ))}
             </div>
           </div>
         </div>

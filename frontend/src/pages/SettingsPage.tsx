@@ -118,7 +118,7 @@ export const SettingsPage: React.FC = () => {
         onSubmit={handleSaveKey}
         className="rounded-2xl border border-[#BBCABF]/80 bg-white p-5 shadow-xs space-y-4"
       >
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <KeyRound className="h-5 w-5 text-[#0284C7]" />
             <h3 className="text-base font-semibold text-[#161D19]">NASA FIRMS API Configuration</h3>
@@ -150,13 +150,13 @@ export const SettingsPage: React.FC = () => {
         </p>
 
         <div className="flex flex-col sm:flex-row gap-3">
-          <input
-            type="password"
-            value={firmsKeyInput}
-            onChange={(e) => setFirmsKeyInput(e.target.value)}
-            placeholder="Enter NASA FIRMS MAP_KEY (or leave blank to clear)"
-            className="flex-1 rounded-xl border border-[#BBCABF] bg-[#F4FBF4] px-3 py-2 text-sm text-[#161D19] font-mono focus:border-[#006C49] focus:outline-none"
-          />
+            <input
+              type="password"
+              value={firmsKeyInput}
+              onChange={(e) => setFirmsKeyInput(e.target.value)}
+              placeholder="Enter NASA FIRMS MAP_KEY (or blank to clear)"
+              className="flex-1 min-w-0 rounded-xl border border-[#BBCABF] bg-[#F4FBF4] px-3 py-2 text-sm text-[#161D19] font-mono focus:border-[#006C49] focus:outline-none"
+            />
           <button
             type="submit"
             disabled={saving}

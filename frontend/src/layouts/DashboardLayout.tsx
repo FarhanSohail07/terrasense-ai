@@ -1,7 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Download, FileUp, X } from 'lucide-react';
+import {
+  BarChart3,
+  Database,
+  Download,
+  FileUp,
+  Flame,
+  Globe2,
+  Settings,
+  Smartphone,
+} from 'lucide-react';
 import { api } from '../services/api';
+import { InstallModal } from '../components/InstallModal';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -9,11 +19,11 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Geospatial Map', end: true },
-  { to: '/analytics', label: 'Analytics' },
-  { to: '/detections', label: 'Detections' },
-  { to: '/datasets', label: 'Datasets' },
-  { to: '/settings', label: 'Settings' },
+  { to: '/', label: 'Geospatial Map', shortLabel: 'Map', icon: Globe2, end: true },
+  { to: '/analytics', label: 'Analytics', shortLabel: 'Analytics', icon: BarChart3 },
+  { to: '/detections', label: 'Detections', shortLabel: 'Detections', icon: Flame },
+  { to: '/datasets', label: 'Datasets', shortLabel: 'Datasets', icon: Database },
+  { to: '/settings', label: 'Settings', shortLabel: 'Settings', icon: Settings },
 ];
 
 export const DashboardLayout: React.FC = () => {
@@ -27,23 +37,17 @@ export const DashboardLayout: React.FC = () => {
     observations_count?: number;
   } | null>(null);
 
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState<boolean>(false);
-  const [showIosGuide, setShowIosGuide] = useState<boolean>(false);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [showInstallModal, setShowInstallModal] = useState(false);
 
   useEffect(() => {
-    const standalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    setIsInstalled(standalone);
-
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      setInstallPrompt(e as BeforeInstallPromptEvent);
     };
     const onAppInstalled = () => {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
+      setInstallPrompt(null);
+      setShowInstallModal(false);
     };
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
@@ -70,69 +74,45 @@ export const DashboardLayout: React.FC = () => {
   }, [location.pathname]);
 
   const handleInstallClick = async () => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
       if (choice.outcome === 'accepted') {
-        setDeferredPrompt(null);
+        setInstallPrompt(null);
       }
       return;
     }
-    setShowIosGuide(true);
+    setShowInstallModal(true);
   };
 
   return (
-    <div className="relative min-h-screen bg-[#F4FBF4] text-[#161D19] flex flex-col overflow-x-hidden">
-      {/* Top Floating Command Bar */}
+    <div className="relative min-h-[100dvh] w-full bg-[#F4FBF4] text-[#161D19] flex flex-col overflow-x-hidden">
+      {/* Top Single-Row Floating Header (Clean on both Phone & Laptop) */}
       <header
         className={`${
-          isMapHome ? 'sticky lg:fixed top-0 left-0 right-0 z-[1000]' : 'sticky top-0 z-30'
-        } px-3 sm:px-6 pt-3 sm:pt-4 pb-2 pointer-events-none`}
+          isMapHome ? 'sticky lg:fixed top-0 inset-x-0 z-[1000]' : 'sticky top-0 z-30'
+        } px-3 sm:px-6 pt-2.5 sm:pt-3.5 pb-2 pointer-events-none`}
       >
-        <div className="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 pointer-events-auto">
-          {/* Row 1 on mobile: Brand + Actions */}
-          <div className="flex items-center justify-between gap-2">
-            <NavLink
-              to="/"
-              className="flex items-center gap-2 rounded-full bg-white/95 backdrop-blur-md border border-[#BBCABF]/80 pl-1.5 pr-3.5 py-1.5 shadow-sm hover:border-[#006C49]/50 transition-colors shrink-0"
-            >
-              <img
-                src={`${import.meta.env.BASE_URL}logo.png`}
-                alt="TerraSense AI"
-                className="h-7 w-7 rounded-full object-cover border border-[#D7E6DB]"
-              />
-              <span className="font-headline text-sm sm:text-[15px] font-semibold tracking-tight text-[#161D19]">
-                TerraSense <span className="text-[#006C49]">AI</span>
-              </span>
-            </NavLink>
+        <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-2 sm:gap-3 pointer-events-auto">
+          {/* Brand Pill */}
+          <NavLink
+            to="/"
+            className="flex items-center gap-2 rounded-full bg-white/95 backdrop-blur-md border border-[#BBCABF]/80 pl-1.5 pr-3 sm:pr-4 py-1 sm:py-1.5 shadow-sm hover:border-[#006C49]/50 transition-colors shrink-0"
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}logo.png`}
+              alt="TerraSense AI"
+              className="h-7 w-7 rounded-full object-cover border border-[#D7E6DB]"
+            />
+            <span className="font-headline text-[14px] sm:text-[15px] font-semibold tracking-tight text-[#161D19] whitespace-nowrap">
+              TerraSense <span className="text-[#006C49]">AI</span>
+            </span>
+          </NavLink>
 
-            {/* Mobile-only compact action buttons */}
-            <div className="flex lg:hidden items-center gap-1.5">
-              {!isInstalled && (
-                <button
-                  type="button"
-                  onClick={handleInstallClick}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#006C49]/40 bg-white/95 text-[#006C49] px-3 py-1.5 text-xs font-medium shadow-sm cursor-pointer"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>Install</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => navigate('/datasets')}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#006C49] text-white px-3 py-1.5 text-xs font-medium shadow-sm cursor-pointer"
-              >
-                <FileUp className="h-3.5 w-3.5" />
-                <span>Ingest</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Primary Navigation Pills (horizontally scrollable on small phones) */}
+          {/* Desktop Navigation Pills */}
           <nav
             aria-label="Primary navigation"
-            className="flex items-center gap-1 rounded-full bg-white/95 backdrop-blur-md border border-[#BBCABF]/80 p-1 shadow-sm overflow-x-auto no-scrollbar max-w-full"
+            className="hidden md:flex items-center gap-1 rounded-full bg-white/95 backdrop-blur-md border border-[#BBCABF]/80 p-1 shadow-sm"
           >
             {NAV_ITEMS.map(({ to, label, end }) => (
               <NavLink
@@ -140,7 +120,7 @@ export const DashboardLayout: React.FC = () => {
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `rounded-full px-3 sm:px-4 py-1.5 text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors shrink-0 ${
+                  `rounded-full px-3.5 lg:px-4 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors ${
                     isActive
                       ? 'bg-[#006C49] text-white shadow-xs'
                       : 'text-[#3C4A42] hover:text-[#161D19] hover:bg-[#EEF6EE]'
@@ -152,79 +132,92 @@ export const DashboardLayout: React.FC = () => {
             ))}
           </nav>
 
-          {/* Desktop Right Utilities */}
-          <div className="hidden lg:flex items-center gap-2">
-            <div className="flex items-center gap-2 rounded-full bg-white/90 backdrop-blur-md border border-[#BBCABF]/80 px-3.5 py-2 shadow-sm">
+          {/* Right Actions: Status + Mobile/Install Icon + Ingest */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="hidden xl:flex items-center gap-2 rounded-full bg-white/95 backdrop-blur-md border border-[#BBCABF]/80 px-3.5 py-2 shadow-sm">
               <span
                 className={`h-2 w-2 rounded-full ${
                   health?.status === 'healthy' ? 'bg-[#10B981]' : 'bg-amber-500'
                 }`}
               />
-              <span className="font-mono text-xs text-[#3C4A42]">
+              <span className="font-mono text-xs text-[#3C4A42] whitespace-nowrap">
                 {health?.status === 'healthy'
                   ? `${health.database === 'browser-demo' ? 'Web Demo' : 'SQLite'} • ${health.observations_count ?? 0} obs`
-                  : 'Backend Offline'}
+                  : 'Offline'}
               </span>
             </div>
 
-            {!isInstalled && (
-              <button
-                type="button"
-                onClick={handleInstallClick}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#006C49]/40 bg-white/90 hover:bg-[#EEF6EE] text-[#006C49] px-3.5 py-2 text-[13px] font-medium shadow-sm transition-colors cursor-pointer"
-              >
-                <Download className="h-4 w-4" />
-                <span>Install App</span>
-              </button>
-            )}
+            {/* Mobile / Install App Icon Button (Always visible like FinSage AI) */}
+            <button
+              type="button"
+              onClick={handleInstallClick}
+              title="Install TerraSense AI on Phone or Desktop"
+              aria-label="Install TerraSense AI App"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#BBCABF]/90 bg-white/95 hover:bg-[#EEF6EE] text-[#006C49] px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+            >
+              {installPrompt ? (
+                <Download className="h-4 w-4 shrink-0" />
+              ) : (
+                <Smartphone className="h-4 w-4 shrink-0" />
+              )}
+              <span className="hidden sm:inline whitespace-nowrap">Install App</span>
+            </button>
 
             <button
               type="button"
               onClick={() => navigate('/datasets')}
-              className="inline-flex items-center gap-2 rounded-full bg-[#006C49] hover:bg-[#005538] text-white px-4 py-2 text-[13px] font-medium shadow-sm transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#006C49] hover:bg-[#005538] text-white px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-[13px] font-medium shadow-sm transition-colors cursor-pointer whitespace-nowrap"
             >
-              <FileUp className="h-4 w-4" />
-              <span>Ingest Dataset</span>
+              <FileUp className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span className="sm:hidden">Ingest</span>
+              <span className="hidden sm:inline">Ingest Dataset</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Install Guide Banner (for browsers like iOS Safari or when prompt isn't triggered yet) */}
-      {showIosGuide && (
-        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-sm z-[2500] rounded-2xl border border-[#006C49]/40 bg-white p-4 shadow-xl text-xs text-[#161D19]">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="font-semibold text-sm text-[#006C49]">Install TerraSense AI</p>
-              <p className="mt-1 text-[#3C4A42] leading-relaxed">
-                <strong>Android / Chrome / Edge:</strong> Open browser menu (⋮) and tap{' '}
-                <strong>Install app</strong> or <strong>Add to Home screen</strong>.
-                <br />
-                <strong>iPhone / Safari:</strong> Tap <strong>Share</strong> and select{' '}
-                <strong>Add to Home Screen</strong>.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowIosGuide(false)}
-              className="rounded-full p-1 text-[#6C7A71] hover:bg-[#EEF6EE]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Main Content */}
       <main
         className={
           isMapHome
-            ? 'flex-1 relative'
-            : 'flex-1 px-3 sm:px-6 py-4 sm:py-5 max-w-[1600px] w-full mx-auto'
+            ? 'flex-1 w-full min-w-0 relative pb-20 md:pb-4'
+            : 'flex-1 w-full min-w-0 px-3 sm:px-6 py-4 sm:py-5 pb-24 md:pb-8 max-w-[1600px] mx-auto'
         }
       >
         <Outlet />
       </main>
+
+      {/* Mobile Bottom Navigation Bar (Same like FinSage AI / Native Phone App) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="md:hidden fixed bottom-0 inset-x-0 z-[1100] bg-white/95 backdrop-blur-md border-t border-[#BBCABF] flex items-center justify-around px-1 pt-1.5 pb-[max(0.4rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(22,29,25,0.06)]"
+      >
+        {NAV_ITEMS.map(({ to, shortLabel, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10.5px] leading-tight transition-colors min-w-[56px] ${
+                isActive
+                  ? 'text-[#006C49] font-semibold bg-[#EEF6EE]'
+                  : 'text-[#3C4A42] font-medium'
+              }`
+            }
+          >
+            <Icon className="h-5 w-5" />
+            <span>{shortLabel}</span>
+          </NavLink>
+        ))}
+      </nav>
+
+      {showInstallModal && (
+        <InstallModal
+          canPromptInstall={Boolean(installPrompt)}
+          onTriggerPrompt={handleInstallClick}
+          onClose={() => setShowInstallModal(false)}
+        />
+      )}
     </div>
   );
 };
