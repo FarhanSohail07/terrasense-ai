@@ -2,10 +2,11 @@
 @import "leaflet/dist/leaflet.css";
 
 @layer base {
-  body {
+  html, body {
     font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
     background-color: #F4FBF4;
     color: #161D19;
+    overflow-x: hidden;
   }
 
   h1, h2, h3, .font-display, .font-headline {
@@ -15,6 +16,15 @@
   code, pre, .font-mono {
     font-family: 'Source Code Pro', ui-monospace, SFMono-Regular, monospace;
   }
+}
+
+/* Hide scrollbar for horizontal mobile nav pills */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Light botanical scrollbar */

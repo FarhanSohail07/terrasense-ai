@@ -111,9 +111,9 @@ export const GeospatialExplorer: React.FC = () => {
   const intensityPct = selectedObs?.confidence ?? 0;
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden flex flex-col justify-between pt-20 pb-4 px-4 sm:px-6">
-      {/* Full-Bleed Interactive OpenStreetMap Layer */}
-      <div className="fixed inset-0 z-0">
+    <div className="relative min-h-screen w-full overflow-x-hidden flex flex-col justify-between pt-2 lg:pt-20 pb-5 px-3 sm:px-6 gap-3">
+      {/* Desktop: Full-Bleed Interactive OpenStreetMap Layer */}
+      <div className="hidden lg:block fixed inset-0 z-0">
         <FireMap
           points={visiblePoints}
           selectedId={selectedObs?.id ?? null}
@@ -125,15 +125,27 @@ export const GeospatialExplorer: React.FC = () => {
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#F4FBF4]/55 via-transparent to-[#F4FBF4]/65" />
       </div>
 
+      {/* Mobile/Tablet: Dedicated Interactive Map Card (fits cleanly on phone screens) */}
+      <div className="lg:hidden relative z-10 rounded-2xl overflow-hidden border border-[#BBCABF] shadow-sm bg-white">
+        <FireMap
+          points={visiblePoints}
+          selectedId={selectedObs?.id ?? null}
+          onSelectObservation={handleSelectMapObservation}
+          enableClustering={enableClustering}
+          heightClass="h-[320px] sm:h-[400px]"
+          showLegend={true}
+        />
+      </div>
+
       {/* Main HUD Workspace */}
-      <div className="relative z-10 max-w-[1600px] w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start pointer-events-none">
+      <div className="relative z-10 max-w-[1600px] w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-start lg:pointer-events-none">
         {/* Left Rail: Thermal Telemetry & Detected Anomalies */}
-        <aside className="lg:col-span-3 flex flex-col gap-3 pointer-events-auto">
+        <aside className="lg:col-span-3 flex flex-col gap-3 lg:pointer-events-auto">
           {/* Thermal Telemetry Card */}
-          <article className="rounded-2xl bg-white/88 backdrop-blur-md border border-[#BBCABF]/80 p-4 shadow-sm flex flex-col gap-3">
+          <article className="rounded-2xl bg-white/92 backdrop-blur-md border border-[#BBCABF]/80 p-4 shadow-sm flex flex-col gap-3">
             <header className="flex items-center justify-between gap-2">
               <div>
-                <h1 className="font-headline text-lg font-semibold text-[#161D19]">
+                <h1 className="font-headline text-base sm:text-lg font-semibold text-[#161D19]">
                   Thermal Telemetry
                 </h1>
                 <p className="text-xs text-[#3C4A42]">
@@ -148,14 +160,14 @@ export const GeospatialExplorer: React.FC = () => {
             <div className="grid grid-cols-2 gap-2.5">
               <div className="rounded-xl bg-[#EEF6EE]/90 border border-[#D7E6DB] p-3">
                 <p className="text-[11px] font-medium text-[#3C4A42]">Active Hotspots</p>
-                <p className="mt-1 font-headline text-2xl font-semibold text-[#161D19] tabular-nums">
+                <p className="mt-1 font-headline text-xl sm:text-2xl font-semibold text-[#161D19] tabular-nums">
                   {loading ? '...' : stats?.total_observations ?? 0}
                 </p>
               </div>
               <div className="rounded-xl bg-[#EEF6EE]/90 border border-[#D7E6DB] p-3">
                 <p className="text-[11px] font-medium text-[#3C4A42]">Peak FRP</p>
                 <div className="mt-1 flex items-baseline gap-1">
-                  <span className="font-headline text-2xl font-semibold text-[#A43A3A] tabular-nums">
+                  <span className="font-headline text-xl sm:text-2xl font-semibold text-[#A43A3A] tabular-nums">
                     {loading ? '...' : stats?.max_frp ?? '—'}
                   </span>
                   <span className="font-mono text-[11px] text-[#6C7A71]">MW</span>
@@ -183,7 +195,7 @@ export const GeospatialExplorer: React.FC = () => {
           </article>
 
           {/* Detected Anomalies Feed */}
-          <section className="rounded-2xl bg-white/88 backdrop-blur-md border border-[#BBCABF]/80 p-4 shadow-sm flex flex-col gap-3">
+          <section className="rounded-2xl bg-white/92 backdrop-blur-md border border-[#BBCABF]/80 p-4 shadow-sm flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h2 className="text-[15px] font-semibold text-[#161D19]">Detected Anomalies</h2>
               <span className="font-mono text-xs text-[#6C7A71]">{filteredFeed.length} shown</span>
@@ -244,15 +256,15 @@ export const GeospatialExplorer: React.FC = () => {
                         <span className="text-sm font-semibold text-[#161D19] truncate">
                           {item.region ?? 'Global'} · #{item.id}
                         </span>
-                        <span className={`font-mono text-xs font-medium ${confColor}`}>
+                        <span className={`font-mono text-xs font-medium shrink-0 ${confColor}`}>
                           {item.frp !== null ? `${item.frp} MW` : '—'}
                         </span>
                       </div>
                       <div className="mt-1 flex items-center justify-between gap-2">
-                        <span className="text-xs text-[#3C4A42]">
+                        <span className="text-xs text-[#3C4A42] truncate">
                           {item.instrument ?? 'Sat'} {item.satellite ?? ''} · {item.acq_time ?? item.acq_date}
                         </span>
-                        <span className={`font-mono text-[11px] font-semibold ${confColor}`}>
+                        <span className={`font-mono text-[11px] font-semibold shrink-0 ${confColor}`}>
                           {confLabel}
                         </span>
                       </div>
@@ -265,16 +277,16 @@ export const GeospatialExplorer: React.FC = () => {
         </aside>
 
         {/* Center Open Map Controls */}
-        <div className="lg:col-span-6 min-h-[260px] lg:min-h-[640px] flex flex-col justify-end pointer-events-none">
+        <div className="lg:col-span-6 lg:min-h-[640px] flex flex-col justify-end lg:pointer-events-none">
           {error && (
             <div className="pointer-events-auto mb-3 rounded-xl border border-red-300 bg-red-50/95 p-3 text-xs text-red-800">
               {error}
             </div>
           )}
-          <div className="flex flex-wrap items-end justify-between gap-3 pointer-events-auto">
-            <div className="rounded-xl bg-white/90 backdrop-blur-md border border-[#BBCABF]/80 px-3.5 py-2 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 lg:pointer-events-auto">
+            <div className="rounded-xl bg-white/92 backdrop-blur-md border border-[#BBCABF]/80 px-3.5 py-2 shadow-sm flex-1 sm:flex-initial">
               <div className="text-[11px] font-medium text-[#6C7A71]">Selected Coordinates</div>
-              <div className="font-mono text-xs text-[#161D19]">
+              <div className="font-mono text-xs text-[#161D19] truncate">
                 {selectedObs
                   ? `${selectedObs.latitude.toFixed(4)}°, ${selectedObs.longitude.toFixed(4)}° · ${visiblePoints.length} mapped`
                   : `${visiblePoints.length} hotspot(s) mapped`}
@@ -297,12 +309,12 @@ export const GeospatialExplorer: React.FC = () => {
         </div>
 
         {/* Right Rail: Observation Inspector & Detection Trend */}
-        <aside className="lg:col-span-3 flex flex-col gap-3 pointer-events-auto">
+        <aside className="lg:col-span-3 flex flex-col gap-3 lg:pointer-events-auto">
           {/* Observation Inspector */}
-          <article className="rounded-2xl bg-white/90 backdrop-blur-md border border-[#BBCABF]/80 p-4 shadow-sm flex flex-col gap-3">
+          <article className="rounded-2xl bg-white/92 backdrop-blur-md border border-[#BBCABF]/80 p-4 shadow-sm flex flex-col gap-3">
             <header className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="font-headline text-lg font-semibold text-[#161D19]">
+                <h2 className="font-headline text-base sm:text-lg font-semibold text-[#161D19]">
                   {selectedObs ? `Obs. #${selectedObs.id}` : 'No Selection'}
                 </h2>
                 <p className="font-mono text-xs text-[#3C4A42]">
@@ -313,7 +325,7 @@ export const GeospatialExplorer: React.FC = () => {
               </div>
               {selectedObs && (
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium border ${
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-medium border shrink-0 ${
                     (selectedObs.confidence ?? 0) >= 80
                       ? 'bg-red-50 text-[#A43A3A] border-red-200'
                       : (selectedObs.confidence ?? 0) >= 50
@@ -384,7 +396,7 @@ export const GeospatialExplorer: React.FC = () => {
           </article>
 
           {/* Detection Trend Mini-Chart */}
-          <article className="rounded-2xl bg-white/90 backdrop-blur-md border border-[#BBCABF]/80 p-4 shadow-sm flex flex-col gap-3">
+          <article className="rounded-2xl bg-white/92 backdrop-blur-md border border-[#BBCABF]/80 p-4 shadow-sm flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-[15px] font-semibold text-[#161D19]">Detection Trend</h3>
@@ -441,31 +453,30 @@ export const GeospatialExplorer: React.FC = () => {
       </div>
 
       {/* Bottom Floating Timeline / Filter Bar */}
-      <div className="relative z-10 max-w-[1600px] w-full mx-auto mt-4">
-        <div className="rounded-2xl bg-white/90 backdrop-blur-md border border-[#BBCABF]/80 px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div className="relative z-10 max-w-[1600px] w-full mx-auto">
+        <div className="rounded-2xl bg-white/92 backdrop-blur-md border border-[#BBCABF]/80 px-4 py-3 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
           <div className="flex items-center gap-2 text-xs font-medium text-[#161D19]">
             <span className="h-2.5 w-2.5 rounded-full bg-[#006C49]" />
             <span>Observation Window &amp; Region Filter</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <input
               type="date"
               value={filters.start_date}
               onChange={(e) => setFilters({ ...filters, start_date: e.target.value })}
-              className="rounded-full border border-[#BBCABF] bg-[#F4FBF4] px-3 py-1 text-xs text-[#161D19] focus:border-[#006C49] focus:outline-none"
+              className="rounded-full border border-[#BBCABF] bg-[#F4FBF4] px-3 py-1.5 text-xs text-[#161D19] focus:border-[#006C49] focus:outline-none w-full sm:w-auto"
             />
-            <span className="text-xs text-[#6C7A71]">to</span>
             <input
               type="date"
               value={filters.end_date}
               onChange={(e) => setFilters({ ...filters, end_date: e.target.value })}
-              className="rounded-full border border-[#BBCABF] bg-[#F4FBF4] px-3 py-1 text-xs text-[#161D19] focus:border-[#006C49] focus:outline-none"
+              className="rounded-full border border-[#BBCABF] bg-[#F4FBF4] px-3 py-1.5 text-xs text-[#161D19] focus:border-[#006C49] focus:outline-none w-full sm:w-auto"
             />
             <select
               value={filters.region}
               onChange={(e) => setFilters({ ...filters, region: e.target.value })}
-              className="rounded-full border border-[#BBCABF] bg-[#F4FBF4] px-3 py-1 text-xs text-[#161D19] focus:border-[#006C49] focus:outline-none"
+              className="rounded-full border border-[#BBCABF] bg-[#F4FBF4] px-3 py-1.5 text-xs text-[#161D19] focus:border-[#006C49] focus:outline-none col-span-1"
             >
               <option value="all">All Regions</option>
               {(stats?.available_regions ?? []).map((reg) => (
@@ -480,7 +491,7 @@ export const GeospatialExplorer: React.FC = () => {
                 setFilters({ ...DEFAULT_FILTERS });
                 setQuickChip('all');
               }}
-              className="inline-flex items-center gap-1 rounded-full bg-[#EEF6EE] hover:bg-[#E3EAE3] border border-[#BBCABF] px-3 py-1 text-xs font-medium text-[#161D19] transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1 rounded-full bg-[#EEF6EE] hover:bg-[#E3EAE3] border border-[#BBCABF] px-3 py-1.5 text-xs font-medium text-[#161D19] transition-colors cursor-pointer"
             >
               <RotateCcw className="h-3 w-3 text-[#006C49]" />
               Reset
