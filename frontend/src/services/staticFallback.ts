@@ -436,4 +436,21 @@ export const staticFallback = {
     localStorage.removeItem(STORAGE_IMPORTS_KEY);
     return { message: `Restored ${BUNDLED_SAMPLE_OBSERVATIONS.length} bundled sample observations.` };
   },
+
+  deleteDataset: async (importId: number) => {
+    const currentObs = loadObservations();
+    const remainingObs = currentObs.filter((o) => o.dataset_import_id !== importId);
+    const deletedCount = currentObs.length - remainingObs.length;
+    localStorage.setItem(STORAGE_OBS_KEY, JSON.stringify(remainingObs));
+
+    const imports = loadImports();
+    const target = imports.find((i) => i.id === importId);
+    const remainingImports = imports.filter((i) => i.id !== importId);
+    localStorage.setItem(STORAGE_IMPORTS_KEY, JSON.stringify(remainingImports));
+
+    return {
+      message: `Deleted '${target?.dataset_name ?? `Dataset #${importId}`}' and ${deletedCount} observation(s).`,
+      deleted_observations: deletedCount,
+    };
+  },
 };

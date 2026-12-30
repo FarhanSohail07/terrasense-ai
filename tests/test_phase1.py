@@ -143,3 +143,17 @@ def test_invalid_dataset_returns_400():
         )
         assert res.status_code == 400
         assert "Missing required column" in res.json()["detail"]
+
+
+def test_delete_dataset_import():
+    with TestClient(app) as client:
+        datasets = client.get("/api/datasets").json()
+        assert len(datasets) >= 1
+        target_id = datasets[0]["id"]
+
+        del_res = client.delete(f"/api/datasets/{target_id}")
+        assert del_res.status_code == 200
+        assert del_res.json()["deleted_observations"] >= 50
+
+        remaining = client.get("/api/datasets").json()
+        assert all(d["id"] != target_id for d in remaining)

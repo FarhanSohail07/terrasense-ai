@@ -5,6 +5,7 @@ import {
   CloudDownload,
   FileSpreadsheet,
   RefreshCw,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import { api } from '../services/api';
@@ -26,6 +27,7 @@ export const DatasetManagement: React.FC = () => {
   const [firmsArea, setFirmsArea] = useState('world');
   const [firmsDays, setFirmsDays] = useState(1);
   const [fetchingFirms, setFetchingFirms] = useState(false);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -42,6 +44,21 @@ export const DatasetManagement: React.FC = () => {
   useEffect(() => {
     loadDatasets();
   }, []);
+
+  const handleDeleteDataset = async (d: DatasetImport) => {
+    setDeletingId(d.id);
+    setError(null);
+    setSuccessMsg(null);
+    try {
+      const res = await api.deleteDataset(d.id);
+      setSuccessMsg(res.message);
+      loadDatasets();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete dataset');
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null;
@@ -343,18 +360,19 @@ export const DatasetManagement: React.FC = () => {
                 <th className="px-4 py-3 text-right">Duplicates</th>
                 <th className="px-4 py-3 text-right">Rejected</th>
                 <th className="px-4 py-3 text-left">Imported At (UTC)</th>
+                <th className="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E3EAE3]">
               {loadingList ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[#6C7A71]">
+                  <td colSpan={8} className="px-4 py-8 text-center text-[#6C7A71]">
                     Loading dataset history...
                   </td>
                 </tr>
               ) : datasets.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[#6C7A71]">
+                  <td colSpan={8} className="px-4 py-8 text-center text-[#6C7A71]">
                     No datasets imported yet.
                   </td>
                 </tr>
@@ -381,6 +399,17 @@ export const DatasetManagement: React.FC = () => {
                       {d.rejected_rows}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-[#6C7A71]">{d.imported_at}</td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        disabled={deletingId === d.id}
+                        onClick={() => handleDeleteDataset(d)}
+                        className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 hover:bg-red-100 px-3 py-1 text-xs font-medium text-[#A43A3A] disabled:opacity-40 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {deletingId === d.id ? 'Deleting...' : 'Delete'}
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}

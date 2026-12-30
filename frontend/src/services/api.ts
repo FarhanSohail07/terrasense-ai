@@ -188,6 +188,16 @@ export const api = {
       () => staticFallback.reloadSampleDataset()
     ),
 
+  deleteDataset: (importId: number) =>
+    withFallback(
+      () =>
+        requestJson<{ message: string; deleted_observations: number }>(
+          `/api/datasets/${importId}`,
+          { method: 'DELETE' }
+        ),
+      () => staticFallback.deleteDataset(importId)
+    ),
+
   getSettings: () =>
     withFallback(
       () => requestJson<SettingsStatus>('/api/settings'),

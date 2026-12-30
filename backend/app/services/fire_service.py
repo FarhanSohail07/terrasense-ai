@@ -464,3 +464,25 @@ def list_data_sources(db_path: Optional[Path] = None) -> List[Dict[str, Any]]:
     with get_db(db_path) as conn:
         rows = conn.execute("SELECT * FROM data_source_metadata ORDER BY id ASC").fetchall()
     return [dict(r) for r in rows]
+
+
+def delete_dataset_import(import_id: int, db_path: Optional[Path] = None) -> Optional[Dict[str, Any]]:
+    """Delete a dataset import record and all fire observations belonging to it."""
+    with get_db(db_path) as conn:
+        existing = conn.execute(
+            "SELECT id, dataset_name FROM dataset_imports WHERE id = ?",
+            (import_id,),
+        ).fetchone()
+        if not existing:
+            return None
+
+        obs_cur = conn.execute(
+            "DELETE FROM fire_observations WHERE dataset_import_id = ?",
+            (import_id,),
+        )
+        conn.execute("DELETE FROM dataset_imports WHERE id = ?", (import_id,))
+        return {
+            "deleted_import_id": import_id,
+            "dataset_name": existing["dataset_name"],
+            "deleted_observations": obs_cur.rowcount,
+        }

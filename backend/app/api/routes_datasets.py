@@ -13,6 +13,7 @@ from app.schemas.fire import (
     FirmsFetchRequest,
 )
 from app.services.fire_service import (
+    delete_dataset_import,
     list_data_sources,
     list_dataset_imports,
     seed_bundled_sample_if_empty,
@@ -169,4 +170,18 @@ def reload_sample_dataset():
             f"{import_record['duplicate_rows']} already present."
         ),
         "import": import_record,
+    }
+
+
+@router.delete("/{import_id}", response_model=dict)
+def remove_dataset(import_id: int):
+    """Delete an imported dataset and its associated fire observations."""
+    deleted = delete_dataset_import(import_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Dataset import #{import_id} not found.")
+    return {
+        "message": (
+            f"Deleted '{deleted['dataset_name']}' and {deleted['deleted_observations']} observation(s)."
+        ),
+        **deleted,
     }
