@@ -25,6 +25,11 @@ class Settings(BaseSettings):
 
     firms_map_key: str = ""
 
+    # Google OAuth Sign-In settings
+    google_client_id: str = ""
+    require_google_auth: bool = False
+    session_ttl_seconds: int = 60 * 60 * 24 * 7  # 7 days
+
     model_config = SettingsConfigDict(
         env_file=str(PROJECT_ROOT / ".env"),
         env_file_encoding="utf-8",

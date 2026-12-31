@@ -7,11 +7,13 @@ import {
   FileUp,
   Flame,
   Globe2,
+  LogOut,
   Settings,
   Smartphone,
 } from 'lucide-react';
 import { api } from '../services/api';
 import { InstallModal } from '../components/InstallModal';
+import { useAuth } from '../contexts/AuthContext';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -30,6 +32,7 @@ export const DashboardLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const isMapHome = location.pathname === '/';
+  const { user, signOut } = useAuth();
 
   const [health, setHealth] = useState<{
     status: string;
@@ -172,6 +175,35 @@ export const DashboardLayout: React.FC = () => {
               <span className="sm:hidden">Ingest</span>
               <span className="hidden sm:inline">Ingest Dataset</span>
             </button>
+
+            {user && (
+              <div className="flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md border border-[#BBCABF]/80 pl-1.5 pr-2 py-1 shadow-sm">
+                {user.picture ? (
+                  <img
+                    src={user.picture}
+                    alt={user.name}
+                    referrerPolicy="no-referrer"
+                    className="h-6 w-6 rounded-full object-cover border border-[#D7E6DB]"
+                  />
+                ) : (
+                  <span className="h-6 w-6 rounded-full bg-[#006C49] text-white text-[11px] font-semibold flex items-center justify-center">
+                    {user.name.charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span className="hidden xl:inline text-xs font-medium text-[#161D19] max-w-[110px] truncate">
+                  {user.name.split(' ')[0]}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => signOut()}
+                  title={`Sign out (${user.email})`}
+                  aria-label="Sign out"
+                  className="rounded-full p-1 text-[#3C4A42] hover:text-[#A43A3A] hover:bg-red-50 transition-colors cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>

@@ -10,6 +10,7 @@ import type {
   SettingsStatus,
 } from '../types/fire';
 import { staticFallback } from './staticFallback';
+import { getStoredAuthToken } from '../contexts/AuthContext';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 const IS_GITHUB_PAGES =
@@ -47,7 +48,15 @@ function buildFilterParams(
 }
 
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${url}`, options);
+  const token = getStoredAuthToken();
+  const headers = new Headers(options?.headers);
+  if (token && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+  const res = await fetch(`${API_BASE}${url}`, { ...options, headers });
+  if (res.status === 401) {
+    window.dispatchEvent(new CustomEvent('terrasense:auth-expired'));
+  }
   if (!res.ok) {
     let detail = `Request failed with status ${res.status}`;
     try {

@@ -157,3 +157,51 @@ def test_delete_dataset_import():
 
         remaining = client.get("/api/datasets").json()
         assert all(d["id"] != target_id for d in remaining)
+
+
+def test_google_auth_gate_and_session(monkeypatch):
+    from app.services import auth_service
+
+    monkeypatch.setattr(settings, "require_google_auth", True)
+    monkeypatch.setattr(settings, "google_client_id", "test-client-id.apps.googleusercontent.com")
+
+    # Mock Google tokeninfo verification so tests run offline
+    monkeypatch.setattr(
+        auth_service,
+        "verify_google_id_token",
+        lambda credential, expected_client_id=None: {
+            "google_sub": "google-sub-12345",
+            "email": "student@example.edu",
+            "name": "Test Student",
+            "picture": None,
+        },
+    )
+
+    with TestClient(app) as client:
+        # Unauthenticated request must be blocked with 401
+        blocked = client.get("/api/dashboard/stats")
+        assert blocked.status_code == 401
+
+        # Sign in with Google credential
+        login_res = client.post(
+            "/api/auth/google",
+            json={"credential": "mock-google-jwt-credential-token"},
+        )
+        assert login_res.status_code == 200
+        body = login_res.json()
+        assert body["user"]["email"] == "student@example.edu"
+        token = body["token"]
+
+        # Authenticated request succeeds
+        headers = {"Authorization": f"Bearer {token}"}
+        ok_res = client.get("/api/dashboard/stats", headers=headers)
+        assert ok_res.status_code == 200
+
+        me_res = client.get("/api/auth/me", headers=headers)
+        assert me_res.status_code == 200
+        assert me_res.json()["user"]["name"] == "Test Student"
+
+        # Logout invalidates session
+        client.post("/api/auth/logout", headers=headers)
+        after_logout = client.get("/api/dashboard/stats", headers=headers)
+        assert after_logout.status_code == 401

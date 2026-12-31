@@ -1,5 +1,7 @@
 import React from 'react';
 import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { GoogleSignInGate } from './components/GoogleSignInGate';
 import { DashboardLayout } from './layouts/DashboardLayout';
 import { OverviewDashboard } from './pages/OverviewDashboard';
 import { SatelliteFireDetection } from './pages/SatelliteFireDetection';
@@ -23,7 +25,26 @@ const AppRoutes = () => (
   </Routes>
 );
 
-export const App: React.FC = () => {
+const AuthGate: React.FC = () => {
+  const { user, initializing } = useAuth();
+
+  if (initializing) {
+    return (
+      <div className="min-h-[100dvh] w-full bg-[#F4FBF4] flex flex-col items-center justify-center gap-3">
+        <img
+          src={`${import.meta.env.BASE_URL}icon-192.png`}
+          alt="TerraSense AI"
+          className="h-12 w-12 rounded-2xl border border-[#D7E6DB] animate-pulse"
+        />
+        <p className="text-sm font-medium text-[#3C4A42]">Checking Google session...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <GoogleSignInGate />;
+  }
+
   return isGitHubPages ? (
     <HashRouter>
       <AppRoutes />
@@ -32,6 +53,14 @@ export const App: React.FC = () => {
     <BrowserRouter>
       <AppRoutes />
     </BrowserRouter>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <AuthProvider>
+      <AuthGate />
+    </AuthProvider>
   );
 };
 

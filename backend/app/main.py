@@ -1,10 +1,11 @@
 """FastAPI application entry point for TerraSense AI."""
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
+    routes_auth,
     routes_dashboard,
     routes_datasets,
     routes_health,
@@ -13,6 +14,7 @@ from app.api import (
 )
 from app.config import settings
 from app.database.init_db import init_database
+from app.services.auth_service import require_authenticated_user
 from app.services.fire_service import seed_bundled_sample_if_empty
 
 
@@ -43,10 +45,13 @@ app.add_middleware(
 )
 
 app.include_router(routes_health.router)
-app.include_router(routes_dashboard.router)
-app.include_router(routes_observations.router)
-app.include_router(routes_datasets.router)
-app.include_router(routes_settings.router)
+app.include_router(routes_auth.router)
+
+protected = [Depends(require_authenticated_user)]
+app.include_router(routes_dashboard.router, dependencies=protected)
+app.include_router(routes_observations.router, dependencies=protected)
+app.include_router(routes_datasets.router, dependencies=protected)
+app.include_router(routes_settings.router, dependencies=protected)
 
 
 @app.get("/", tags=["Root"])
