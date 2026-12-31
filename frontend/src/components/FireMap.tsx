@@ -15,11 +15,15 @@ import type { MapPoint } from '../types/fire';
 interface FireMapProps {
   points: MapPoint[];
   selectedId?: number | null;
+  flyTrigger?: { id: number; seq: number } | null;
+  fitRegionKey?: string;
   onSelectObservation?: (id: number) => void;
+  onInspectObservation?: (id: number) => void;
   enableClustering?: boolean;
   heightClass?: string;
   showLegend?: boolean;
   showZoomButtons?: boolean;
+  zoomLayout?: 'mobile-corner' | 'desktop-top-center';
 }
 
 function getMarkerColor(confidence: number | null): string {
@@ -105,32 +109,57 @@ const MapResizer: React.FC = () => {
   return null;
 };
 
-const FlyToSelected: React.FC<{ points: MapPoint[]; selectedId?: number | null }> = ({
-  points,
-  selectedId,
-}) => {
+/** Flies only when user explicitly triggers selection from feed or changes region filter */
+const MapCameraController: React.FC<{
+  points: MapPoint[];
+  flyTrigger?: { id: number; seq: number } | null;
+  fitRegionKey?: string;
+}> = ({ points, flyTrigger, fitRegionKey }) => {
   const map = useMap();
+
   useEffect(() => {
-    if (!selectedId) return;
-    const target = points.find((p) => p.id === selectedId);
+    if (!flyTrigger) return;
+    const target = points.find((p) => p.id === flyTrigger.id);
     if (target) {
-      map.flyTo([target.latitude, target.longitude], Math.max(map.getZoom(), 5), {
+      map.flyTo([target.latitude, target.longitude], Math.max(map.getZoom(), 6), {
         duration: 0.65,
       });
     }
-  }, [selectedId, points, map]);
+  }, [flyTrigger, points, map]);
+
+  useEffect(() => {
+    if (!fitRegionKey || fitRegionKey === 'all') return;
+    if (points.length === 0) return;
+    const bounds = L.latLngBounds(points.map((p) => [p.latitude, p.longitude] as [number, number]));
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 7 });
+    }
+  }, [fitRegionKey, points, map]);
+
   return null;
 };
 
-const FloatingZoomControls: React.FC = () => {
+const FloatingZoomControls: React.FC<{
+  layout: 'mobile-corner' | 'desktop-top-center';
+}> = ({ layout }) => {
   const map = useMap();
+  const wrapperClass =
+    layout === 'desktop-top-center'
+      ? 'absolute top-[78px] left-1/2 -translate-x-1/2 z-[500] flex flex-row gap-1.5 rounded-full bg-white/90 backdrop-blur-md border border-[#BBCABF] p-1 shadow-sm'
+      : 'absolute top-3 right-3 z-[500] flex flex-col gap-1.5';
+
   return (
-    <div className="absolute top-3 right-3 z-[500] flex flex-col gap-1.5">
+    <div
+      className={wrapperClass}
+      onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
       <button
         type="button"
         onClick={() => map.zoomIn()}
         aria-label="Zoom in"
-        className="w-8 h-8 rounded-full bg-white/95 border border-[#BBCABF] text-[#161D19] hover:bg-[#EEF6EE] shadow-sm flex items-center justify-center cursor-pointer"
+        title="Zoom in"
+        className="w-8 h-8 rounded-full bg-white/95 border border-[#BBCABF]/70 text-[#161D19] hover:bg-[#EEF6EE] shadow-xs flex items-center justify-center cursor-pointer"
       >
         <Plus className="w-4 h-4" />
       </button>
@@ -138,7 +167,8 @@ const FloatingZoomControls: React.FC = () => {
         type="button"
         onClick={() => map.zoomOut()}
         aria-label="Zoom out"
-        className="w-8 h-8 rounded-full bg-white/95 border border-[#BBCABF] text-[#161D19] hover:bg-[#EEF6EE] shadow-sm flex items-center justify-center cursor-pointer"
+        title="Zoom out"
+        className="w-8 h-8 rounded-full bg-white/95 border border-[#BBCABF]/70 text-[#161D19] hover:bg-[#EEF6EE] shadow-xs flex items-center justify-center cursor-pointer"
       >
         <Minus className="w-4 h-4" />
       </button>
@@ -146,7 +176,8 @@ const FloatingZoomControls: React.FC = () => {
         type="button"
         onClick={() => map.setView([20, 35], 2)}
         aria-label="Reset map view"
-        className="w-8 h-8 rounded-full bg-white/95 border border-[#BBCABF] text-[#006C49] hover:bg-[#EEF6EE] shadow-sm flex items-center justify-center cursor-pointer"
+        title="Reset global view"
+        className="w-8 h-8 rounded-full bg-white/95 border border-[#BBCABF]/70 text-[#006C49] hover:bg-[#EEF6EE] shadow-xs flex items-center justify-center cursor-pointer"
       >
         <LocateFixed className="w-4 h-4" />
       </button>
@@ -159,7 +190,8 @@ const MapContent: React.FC<{
   selectedId?: number | null;
   enableClustering: boolean;
   onSelectObservation?: (id: number) => void;
-}> = ({ points, selectedId, enableClustering, onSelectObservation }) => {
+  onInspectObservation?: (id: number) => void;
+}> = ({ points, selectedId, enableClustering, onSelectObservation, onInspectObservation }) => {
   const map = useMap();
   const [zoom, setZoom] = useState<number>(() => map.getZoom());
 
@@ -201,7 +233,7 @@ const MapContent: React.FC<{
               <Popup>
                 <ObservationPopup
                   pt={cluster.points[0]}
-                  onSelectObservation={onSelectObservation}
+                  onInspectObservation={onInspectObservation ?? onSelectObservation}
                 />
               </Popup>
             </CircleMarker>
@@ -240,7 +272,10 @@ const MapContent: React.FC<{
           }}
         >
           <Popup>
-            <ObservationPopup pt={pt} onSelectObservation={onSelectObservation} />
+            <ObservationPopup
+              pt={pt}
+              onInspectObservation={onInspectObservation ?? onSelectObservation}
+            />
           </Popup>
         </CircleMarker>
       ))}
@@ -250,8 +285,8 @@ const MapContent: React.FC<{
 
 const ObservationPopup: React.FC<{
   pt: MapPoint;
-  onSelectObservation?: (id: number) => void;
-}> = ({ pt, onSelectObservation }) => (
+  onInspectObservation?: (id: number) => void;
+}> = ({ pt, onInspectObservation }) => (
   <div className="min-w-[200px] max-w-[240px] space-y-1.5 text-xs text-[#161D19]">
     <div className="flex items-center justify-between gap-2 border-b border-[#E3EAE3] pb-1">
       <span className="font-semibold">Hotspot #{pt.id}</span>
@@ -277,10 +312,13 @@ const ObservationPopup: React.FC<{
       <span className="text-[#6C7A71]">Brightness:</span>
       <span className="font-mono">{pt.brightness !== null ? `${pt.brightness} K` : 'N/A'}</span>
     </div>
-    {onSelectObservation && (
+    {onInspectObservation && (
       <button
         type="button"
-        onClick={() => onSelectObservation(pt.id)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onInspectObservation(pt.id);
+        }}
         className="mt-1.5 w-full rounded-full bg-[#006C49] hover:bg-[#005538] py-1.5 text-center font-medium text-white transition-colors cursor-pointer"
       >
         Inspect Full Details
@@ -292,11 +330,15 @@ const ObservationPopup: React.FC<{
 export const FireMap: React.FC<FireMapProps> = ({
   points,
   selectedId,
+  flyTrigger,
+  fitRegionKey,
   onSelectObservation,
+  onInspectObservation,
   enableClustering = true,
   heightClass = 'h-full',
   showLegend = true,
   showZoomButtons = true,
+  zoomLayout = 'mobile-corner',
 }) => {
   return (
     <div className={`relative w-full ${heightClass} overflow-hidden`}>
@@ -313,14 +355,19 @@ export const FireMap: React.FC<FireMapProps> = ({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <MapResizer />
-        <FlyToSelected points={points} selectedId={selectedId} />
+        <MapCameraController
+          points={points}
+          flyTrigger={flyTrigger}
+          fitRegionKey={fitRegionKey}
+        />
         <MapContent
           points={points}
           selectedId={selectedId}
           enableClustering={enableClustering}
           onSelectObservation={onSelectObservation}
+          onInspectObservation={onInspectObservation}
         />
-        {showZoomButtons && <FloatingZoomControls />}
+        {showZoomButtons && <FloatingZoomControls layout={zoomLayout} />}
       </MapContainer>
 
       {showLegend && (

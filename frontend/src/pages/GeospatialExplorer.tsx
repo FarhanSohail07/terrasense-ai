@@ -37,6 +37,7 @@ export const GeospatialExplorer: React.FC = () => {
   const [feedItems, setFeedItems] = useState<FireObservation[]>([]);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [selectedObs, setSelectedObs] = useState<FireObservation | null>(null);
+  const [flyTrigger, setFlyTrigger] = useState<{ id: number; seq: number } | null>(null);
   const [modalObs, setModalObs] = useState<FireObservation | null>(null);
   const [enableClustering, setEnableClustering] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -98,17 +99,26 @@ export const GeospatialExplorer: React.FC = () => {
     });
   }, [points, quickChip]);
 
-  const handleSelectMapObservation = async (id: number) => {
+  const resolveObservation = async (id: number): Promise<FireObservation | null> => {
     const existing = feedItems.find((i) => i.id === id);
-    if (existing) {
-      setSelectedObs(existing);
-      return;
-    }
+    if (existing) return existing;
     try {
-      const obs = await api.getObservationById(id);
-      setSelectedObs(obs);
+      return await api.getObservationById(id);
     } catch {
-      // ignore
+      return null;
+    }
+  };
+
+  const handleSelectMapObservation = async (id: number) => {
+    const obs = await resolveObservation(id);
+    if (obs) setSelectedObs(obs);
+  };
+
+  const handleInspectMapObservation = async (id: number) => {
+    const obs = await resolveObservation(id);
+    if (obs) {
+      setSelectedObs(obs);
+      setModalObs(obs);
     }
   };
 
@@ -134,11 +144,15 @@ export const GeospatialExplorer: React.FC = () => {
           <FireMap
             points={visiblePoints}
             selectedId={selectedObs?.id ?? null}
+            flyTrigger={flyTrigger}
+            fitRegionKey={filters.region}
             onSelectObservation={handleSelectMapObservation}
+            onInspectObservation={handleInspectMapObservation}
             enableClustering={enableClustering}
             heightClass="h-full"
             showLegend={false}
-            showZoomButtons={false}
+            showZoomButtons={true}
+            zoomLayout="desktop-top-center"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#F4FBF4]/50 via-transparent to-[#F4FBF4]/65" />
         </div>
@@ -147,11 +161,15 @@ export const GeospatialExplorer: React.FC = () => {
           <FireMap
             points={visiblePoints}
             selectedId={selectedObs?.id ?? null}
+            flyTrigger={flyTrigger}
+            fitRegionKey={filters.region}
             onSelectObservation={handleSelectMapObservation}
+            onInspectObservation={handleInspectMapObservation}
             enableClustering={enableClustering}
             heightClass="h-[300px] sm:h-[380px]"
             showLegend={true}
             showZoomButtons={true}
+            zoomLayout="mobile-corner"
           />
         </div>
       )}
@@ -264,7 +282,10 @@ export const GeospatialExplorer: React.FC = () => {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setSelectedObs(item)}
+                      onClick={() => {
+                        setSelectedObs(item);
+                        setFlyTrigger({ id: item.id, seq: Date.now() });
+                      }}
                       className={`text-left rounded-xl p-3 border transition-colors cursor-pointer w-full ${
                         isSelected
                           ? 'bg-[#EEF6EE] border-[#006C49] shadow-xs'

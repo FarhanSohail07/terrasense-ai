@@ -59,10 +59,10 @@ export const ObservationDetailModal: React.FC<ObservationDetailModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl rounded-2xl border border-[#BBCABF] bg-white shadow-2xl overflow-hidden"
+        className="w-full max-w-xl rounded-2xl border border-[#BBCABF] bg-white shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E3EAE3] bg-[#F4FBF4]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E3EAE3] bg-[#F4FBF4] shrink-0">
           <div>
             <h3 className="font-headline text-base font-semibold text-[#161D19]">
               Fire Hotspot Observation #{observation.id}
@@ -74,29 +74,30 @@ export const ObservationDetailModal: React.FC<ObservationDetailModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1.5 text-[#3C4A42] hover:text-[#161D19] hover:bg-[#E3EAE3]"
+            aria-label="Close observation details"
+            className="rounded-full p-1.5 text-[#3C4A42] hover:text-[#161D19] hover:bg-[#E3EAE3] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[70vh] overflow-y-auto">
+        <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 overflow-y-auto flex-1">
           {fields.map((f) => (
             <div key={f.label} className="rounded-xl border border-[#D7E6DB] bg-[#F4FBF4] p-3">
               <div className="text-[11px] uppercase tracking-wider text-[#6C7A71]">{f.label}</div>
-              <div className="mt-1 text-sm font-medium text-[#161D19] font-mono">{f.value}</div>
+              <div className="mt-1 text-sm font-medium text-[#161D19] font-mono break-words">{f.value}</div>
             </div>
           ))}
         </div>
 
-        <div className="px-5 py-3 border-t border-[#E3EAE3] bg-[#F4FBF4] flex items-center justify-between">
+        <div className="px-5 py-3 border-t border-[#E3EAE3] bg-[#F4FBF4] flex items-center justify-between gap-2 shrink-0">
           <span className="text-[11px] text-[#6C7A71] font-mono truncate max-w-xs">
-            Hash: {observation.observation_hash.slice(0, 20)}...
+            Hash: {(observation.observation_hash ?? '').slice(0, 20)}...
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full bg-[#006C49] hover:bg-[#005538] px-5 py-1.5 text-sm font-medium text-white transition-colors"
+            className="rounded-full bg-[#006C49] hover:bg-[#005538] px-5 py-1.5 text-sm font-medium text-white transition-colors cursor-pointer"
           >
             Close
           </button>

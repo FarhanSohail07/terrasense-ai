@@ -17,9 +17,9 @@ const STORAGE_IMPORTS_KEY = 'terrasense_static_imports_v1';
 function loadObservations(): FireObservation[] {
   try {
     const raw = localStorage.getItem(STORAGE_OBS_KEY);
-    if (raw) {
+    if (raw !== null) {
       const parsed = JSON.parse(raw) as FireObservation[];
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch {
     // ignore storage errors
@@ -30,9 +30,9 @@ function loadObservations(): FireObservation[] {
 function loadImports(): DatasetImport[] {
   try {
     const raw = localStorage.getItem(STORAGE_IMPORTS_KEY);
-    if (raw) {
+    if (raw !== null) {
       const parsed = JSON.parse(raw) as DatasetImport[];
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch {
     // ignore
@@ -55,6 +55,30 @@ function loadImports(): DatasetImport[] {
       imported_at: '2026-12-24 00:00:00',
     },
   ];
+}
+
+function parseCsvLine(line: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
 }
 
 function applyFilters(items: FireObservation[], filters: Partial<ObservationFilters>): FireObservation[] {
@@ -133,12 +157,12 @@ async function parseFileClientSide(file: File): Promise<{
   } else if (lower.endsWith('.csv')) {
     const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
     if (lines.length < 2) throw new Error('CSV file must include headers and at least one row.');
-    const headers = lines[0].split(',').map((h) => h.trim());
+    const headers = parseCsvLine(lines[0]);
     rawRows = lines.slice(1).map((line) => {
-      const vals = line.split(',');
+      const vals = parseCsvLine(line);
       const obj: Record<string, unknown> = {};
       headers.forEach((h, idx) => {
-        obj[h] = vals[idx]?.trim();
+        obj[h] = vals[idx];
       });
       return obj;
     });
@@ -377,6 +401,8 @@ export const staticFallback = {
   uploadDataset: async (file: File, datasetName?: string, notes?: string): Promise<DatasetUploadResult> => {
     const parsed = await parseFileClientSide(file);
     const current = loadObservations();
+    const imports = loadImports();
+    const newImportId = imports.reduce((m, i) => Math.max(m, i.id), 0) + 1;
     const hashes = new Set(current.map((o) => o.observation_hash));
     let nextId = current.reduce((m, o) => Math.max(m, o.id), 0) + 1;
     let inserted = 0;
@@ -387,15 +413,14 @@ export const staticFallback = {
         duplicates += 1;
       } else {
         hashes.add(row.observation_hash);
-        current.push({ ...row, id: nextId++ });
+        current.push({ ...row, id: nextId++, dataset_import_id: newImportId });
         inserted += 1;
       }
     }
 
     localStorage.setItem(STORAGE_OBS_KEY, JSON.stringify(current));
-    const imports = loadImports();
     const newImport: DatasetImport = {
-      id: imports.length + 1,
+      id: newImportId,
       dataset_name: datasetName || file.name,
       file_name: file.name,
       file_format: parsed.format,

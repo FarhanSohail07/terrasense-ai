@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -15,6 +15,7 @@ export const DatasetManagement: React.FC = () => {
   const [datasets, setDatasets] = useState<DatasetImport[]>([]);
   const [loadingList, setLoadingList] = useState(true);
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [datasetName, setDatasetName] = useState('');
   const [notes, setNotes] = useState('');
@@ -101,6 +102,7 @@ export const DatasetManagement: React.FC = () => {
       setSuccessMsg(res.message);
       setPreview(null);
       setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setDatasetName('');
       setNotes('');
       loadDatasets();
@@ -165,6 +167,7 @@ export const DatasetManagement: React.FC = () => {
                 Dataset File (.csv, .geojson, .json)
               </label>
               <input
+                ref={fileInputRef}
                 type="file"
                 accept=".csv,.geojson,.json"
                 onChange={handleFileChange}
